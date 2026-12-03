@@ -16,8 +16,14 @@ import {
     findCustomerByIdentityUserIdQuery,
     updateCustomerQuery,
     updateCustomerStatusQuery,
-    deleteCustomerQuery
+    deleteCustomerQuery,
+    updateCustomerAdminProfileQuery,
+    hardDeleteCustomerByIdQuery
 } from "../queries/customer.queries";
+
+import {
+    hardDeleteAddressesByCustomerIdQuery
+} from "../queries/address.queries";
 
 interface CustomerRow
     extends RowDataPacket {
@@ -151,6 +157,80 @@ export class CustomerRepository {
             );
 
         return result.affectedRows > 0;
+    }
+
+    async updateAdminProfile(
+        id: string,
+        firstName: string,
+        lastName: string | null,
+        status: CustomerStatus
+    ): Promise<boolean> {
+
+        const [
+            result
+        ] =
+            await pool.execute<ResultSetHeader>(
+                updateCustomerAdminProfileQuery,
+                [
+                    firstName,
+                    lastName,
+                    status,
+                    id
+                ]
+            );
+
+        return result.affectedRows > 0;
+    }
+
+    async hardDeleteByIdentityUserId(
+        identityUserId: string
+    ): Promise<boolean> {
+
+        const connection =
+            await pool.getConnection();
+
+        try {
+            await connection.beginTransaction();
+
+            const [
+                rows
+            ] =
+                await connection.execute<CustomerRow[]>(
+                    findCustomerByIdentityUserIdQuery,
+                    [identityUserId]
+                );
+
+            if (rows.length === 0) {
+                await connection.commit();
+
+                return false;
+            }
+
+            const customer =
+                this.mapRow(
+                    rows[0]
+                );
+
+            await connection.execute<ResultSetHeader>(
+                hardDeleteAddressesByCustomerIdQuery,
+                [customer.id]
+            );
+
+            await connection.execute<ResultSetHeader>(
+                hardDeleteCustomerByIdQuery,
+                [customer.id]
+            );
+
+            await connection.commit();
+
+            return true;
+        } catch (error) {
+            await connection.rollback();
+
+            throw error;
+        } finally {
+            connection.release();
+        }
     }
 
     private mapRow(

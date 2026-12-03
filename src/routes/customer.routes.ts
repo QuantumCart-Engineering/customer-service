@@ -25,6 +25,10 @@ import {
     CustomerReportService
 } from "../services/customer-report.service";
 
+import {
+    requireAdmin
+} from "../middlewares/auth.middleware";
+
 const router = Router();
 
 const customerRepository =
@@ -80,6 +84,7 @@ const customerReportController =
  */
 router.get(
     "/reports/summary",
+    requireAdmin,
     customerReportController.getSummary
 );
 
@@ -217,8 +222,8 @@ router.patch(
  *   patch:
  *     tags:
  *       - Customers
- *     summary: Update customer status
- *     description: Updates the status of a customer profile.
+ *     summary: Update customer status (admin)
+ *     description: Updates the status of a customer profile. Requires an administrator role.
  *     parameters:
  *       - in: path
  *         name: id
@@ -238,6 +243,10 @@ router.patch(
  *         description: Customer status updated successfully
  *       '400':
  *         description: Invalid status value
+ *       '401':
+ *         description: Authentication required
+ *       '403':
+ *         description: Administrator role required
  *       '404':
  *         description: Customer not found
  *       '409':

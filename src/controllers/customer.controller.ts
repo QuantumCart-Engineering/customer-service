@@ -145,6 +145,20 @@ export class CustomerController {
         res: Response
     ): Promise<void> => {
 
+        if (!req.user) {
+            throw new AppError(
+                "Authentication required",
+                401
+            );
+        }
+
+        if (req.user.role !== "ADMIN") {
+            throw new AppError(
+                "Insufficient permissions",
+                403
+            );
+        }
+
         const identityUserId =
             this.getAuthenticatedIdentity(req);
 
@@ -152,7 +166,8 @@ export class CustomerController {
             await this.customerService.updateStatus(
                 req.params.id,
                 identityUserId,
-                req.body.status
+                req.body.status,
+                req.user.role
             );
 
         res.status(200).json({

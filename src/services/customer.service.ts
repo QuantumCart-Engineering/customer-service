@@ -2,6 +2,8 @@
 import { randomUUID } from "crypto";
 
 import {
+    AdminIdentityUserStatus,
+    AdminUpdateUserProfileDto,
     CreateCustomerDto,
     UpdateCustomerDto
 } from "../dto/customer.dto";
@@ -248,11 +250,15 @@ export class CustomerService {
     async updateStatus(
         id: string,
         identityUserId: string,
-        status: CustomerStatus
+        status: CustomerStatus,
+        role?: "CUSTOMER" | "ADMIN"
     ): Promise<Customer> {
 
-        const customer =
-            await this.getCustomerByIdForIdentity(
+        const isAdmin = role === "ADMIN";
+
+        const customer = isAdmin
+            ? await this.getCustomerById(id)
+            : await this.getCustomerByIdForIdentity(
                 id,
                 identityUserId
             );
@@ -288,10 +294,12 @@ export class CustomerService {
             );
         }
 
-        return this.getCustomerByIdForIdentity(
-            id,
-            identityUserId
-        );
+        return isAdmin
+            ? this.getCustomerById(id)
+            : this.getCustomerByIdForIdentity(
+                id,
+                identityUserId
+            );
     }
 
     async deleteCustomer(
@@ -320,5 +328,172 @@ export class CustomerService {
                 500
             );
         }
+    }
+
+    private mapAdminIdentityStatus(
+        status: AdminIdentityUserStatus
+    ): CustomerStatus {
+
+        if (status === "ACTIVE") {
+            return "ACTIVE";
+        }
+
+        return "BLOCKED";
+    }
+
+    async updateAdminProfile(
+        identityUserId: string,
+        dto: AdminUpdateUserProfileDto = {}
+    ): Promise<Customer> {
+
+        const normalizedIdentityUserId =
+            identityUserId?.trim();
+
+        if (!normalizedIdentityUserId) {
+            throw new AppError(
+                "Identity user ID is required",
+                400
+            );
+        }
+
+        const customer =
+            await this.customerRepository
+                .findByIdentityUserId(
+                    normalizedIdentityUserId
+                );
+
+        if (!customer) {
+            throw new AppError(
+                "Customer profile not found",
+                404
+            );
+        }
+
+        let firstName =
+            customer.firstName;
+
+        const requestedFirstName: unknown =
+            dto.firstName;
+
+        if (
+            requestedFirstName !== undefined
+        ) {
+            if (
+                typeof requestedFirstName !== "string"
+            ) {
+                throw new AppError(
+                    "First name must be a string",
+                    400
+                );
+            }
+
+            firstName =
+                requestedFirstName.trim();
+
+            if (!firstName) {
+                throw new AppError(
+                    "First name is required",
+                    400
+                );
+            }
+        }
+
+        let lastName =
+            customer.lastName;
+
+        const requestedLastName: unknown =
+            dto.lastName;
+
+        if (
+            requestedLastName !== undefined
+        ) {
+            if (
+                requestedLastName !== null &&
+                typeof requestedLastName !== "string"
+            ) {
+                throw new AppError(
+                    "Last name must be a string or null",
+                    400
+                );
+            }
+
+            lastName =
+                requestedLastName?.trim() || null;
+        }
+
+        let status =
+            customer.status;
+
+        const requestedStatus: unknown =
+            dto.status;
+
+        if (
+            requestedStatus !== undefined
+        ) {
+            if (
+                requestedStatus === "DELETED"
+            ) {
+                throw new AppError(
+                    "DELETED status is not allowed",
+                    400
+                );
+            }
+
+            if (
+                requestedStatus !== "ACTIVE" &&
+                requestedStatus !== "BLOCKED" &&
+                requestedStatus !== "INACTIVE"
+            ) {
+                throw new AppError(
+                    "Invalid status value",
+                    400
+                );
+            }
+
+            status =
+                this.mapAdminIdentityStatus(
+                    requestedStatus as AdminIdentityUserStatus
+                );
+        }
+
+        const updated =
+            await this.customerRepository
+                .updateAdminProfile(
+                    customer.id,
+                    firstName,
+                    lastName,
+                    status
+                );
+
+        if (!updated) {
+            throw new AppError(
+                "Customer profile could not be updated",
+                500
+            );
+        }
+
+        return this.getCustomerByIdentityUserId(
+            normalizedIdentityUserId
+        );
+    }
+
+    async hardDeleteCustomerByIdentityUserId(
+        identityUserId: string
+    ): Promise<void> {
+
+        const normalizedIdentityUserId =
+            identityUserId?.trim();
+
+        if (!normalizedIdentityUserId) {
+            throw new AppError(
+                "Identity user ID is required",
+                400
+            );
+        }
+
+        await this.customerRepository
+            .hardDeleteByIdentityUserId(
+                normalizedIdentityUserId
+            );
     }
 }

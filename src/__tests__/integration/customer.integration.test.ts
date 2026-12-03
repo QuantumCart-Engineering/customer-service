@@ -6,16 +6,47 @@ import app from "../../app";
 
 import { pool } from "../../config/database";
 
-const apiRequest = (identityUserId: string) => ({
-    get: (url: string) =>
-        request(app).get(url).set("x-user-id", identityUserId),
-    post: (url: string) =>
-        request(app).post(url).set("x-user-id", identityUserId),
-    patch: (url: string) =>
-        request(app).patch(url).set("x-user-id", identityUserId),
-    delete: (url: string) =>
-        request(app).delete(url).set("x-user-id", identityUserId),
-});
+jest.mock("../../clients/identity.client", () => ({
+    verifyIdentity: jest.fn(async (authorization: string) => {
+        const token = authorization.replace(/^Bearer\s+/i, "");
+        const [userId, role] = token.split(":");
+
+        return {
+            userId,
+            role: role === "ADMIN" ? "ADMIN" : "CUSTOMER"
+        };
+    })
+}));
+
+const apiRequest = (
+    identityUserId: string,
+    role: "CUSTOMER" | "ADMIN" = "CUSTOMER"
+) => {
+    const authorization = `Bearer ${identityUserId}${role === "ADMIN" ? ":ADMIN" : ""}`;
+
+    return {
+        get: (url: string) =>
+            request(app)
+                .get(url)
+                .set("x-user-id", identityUserId)
+                .set("Authorization", authorization),
+        post: (url: string) =>
+            request(app)
+                .post(url)
+                .set("x-user-id", identityUserId)
+                .set("Authorization", authorization),
+        patch: (url: string) =>
+            request(app)
+                .patch(url)
+                .set("x-user-id", identityUserId)
+                .set("Authorization", authorization),
+        delete: (url: string) =>
+            request(app)
+                .delete(url)
+                .set("x-user-id", identityUserId)
+                .set("Authorization", authorization)
+    };
+};
 
 describe("Customer API - Integration Tests", () => {
 
@@ -322,7 +353,7 @@ describe("Customer API - Integration Tests", () => {
 
                 expect(response.body.error.message)
                     .toBe(
-                        "Authenticated identity is required"
+                        "Authentication required"
                     );
             }
         );
@@ -385,7 +416,7 @@ describe("Customer API - Integration Tests", () => {
         );
 
         it(
-            "should reject status change for a customer owned by another identity",
+            "should reject status change from a non-administrator",
             async () => {
 
                 const response =
@@ -398,10 +429,10 @@ describe("Customer API - Integration Tests", () => {
                         });
 
                 expect(response.status)
-                    .toBe(404);
+                    .toBe(403);
 
                 expect(response.body.error.message)
-                    .toBe("Customer not found");
+                    .toBe("Insufficient permissions");
             }
         );
 
@@ -503,7 +534,7 @@ describe("Customer API - Integration Tests", () => {
             async () => {
 
                 const response =
-                    await apiRequest(identityUserId)
+                    await apiRequest(identityUserId, "ADMIN")
                         .patch(
                             `/api/v1/customers/${customerId}/status`
                         )
@@ -527,7 +558,7 @@ describe("Customer API - Integration Tests", () => {
             async () => {
 
                 const response =
-                    await apiRequest(identityUserId)
+                    await apiRequest(identityUserId, "ADMIN")
                         .patch(
                             `/api/v1/customers/${customerId}/status`
                         )

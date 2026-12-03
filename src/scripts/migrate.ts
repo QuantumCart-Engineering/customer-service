@@ -27,21 +27,8 @@ const createDatabase = async (): Promise<void> => {
                 env.db.name
             );
 
-        const applicationUser =
-            mysql.escapeId(
-                env.db.user
-            );
-
         await connection.execute(
             `CREATE DATABASE IF NOT EXISTS ${databaseName}`
-        );
-
-        await connection.query(
-            `GRANT ALL PRIVILEGES ON ${databaseName}.* TO ${applicationUser}@'%'`
-        );
-
-        await connection.query(
-            "FLUSH PRIVILEGES"
         );
 
         console.log(
@@ -79,7 +66,7 @@ const runMigrations = async (): Promise<void> => {
             >(
                 `SELECT migration_name
                  FROM schema_migrations
-                 ORDER BY id`
+                 ORDER BY migration_name`
             );
 
         const appliedMigrations =

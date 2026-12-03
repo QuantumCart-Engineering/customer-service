@@ -66,6 +66,10 @@ export const env = {
         8007
     ),
 
+    identityServiceUrl:
+        process.env.IDENTITY_SERVICE_URL?.trim() ||
+        "http://localhost:8001",
+
     db: {
         host: requiredEnv(
             "DB_HOST"

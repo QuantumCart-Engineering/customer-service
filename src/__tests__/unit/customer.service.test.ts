@@ -1312,6 +1312,83 @@ describe(
                     }
                 );
 
+                it(
+                    "should allow an administrator to update another identity's status",
+                    async () => {
+
+                        const customer:
+                            Customer = {
+
+                            id:
+                                "customer-123",
+
+                            identityUserId:
+                                "identity-other",
+
+                            firstName:
+                                "Someone",
+
+                            lastName:
+                                "Else",
+
+                            status:
+                                "ACTIVE",
+
+                            createdAt:
+                                new Date(),
+
+                            updatedAt:
+                                new Date()
+                        };
+
+                        const blockedCustomer:
+                            Customer = {
+
+                            ...customer,
+
+                            status:
+                                "BLOCKED"
+                        };
+
+                        customerRepository
+                            .findById
+                            .mockResolvedValueOnce(
+                                customer
+                            )
+                            .mockResolvedValueOnce(
+                                blockedCustomer
+                            );
+
+                        customerRepository
+                            .updateStatus
+                            .mockResolvedValue(
+                                true
+                            );
+
+                        const result =
+                            await customerService.updateStatus(
+                                "customer-123",
+                                "identity-admin",
+                                "BLOCKED",
+                                "ADMIN"
+                            );
+
+                        expect(
+                            result
+                        ).toEqual(
+                            blockedCustomer
+                        );
+
+                        expect(
+                            customerRepository
+                                .updateStatus
+                        ).toHaveBeenCalledWith(
+                            "customer-123",
+                            "BLOCKED"
+                        );
+                    }
+                );
+
             }
         );
 

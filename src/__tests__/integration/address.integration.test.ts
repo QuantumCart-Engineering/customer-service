@@ -6,15 +6,39 @@ import app from "../../app";
 
 import { pool } from "../../config/database";
 
+jest.mock("../../clients/identity.client", () => ({
+    verifyIdentity: jest.fn(async (authorization: string) => {
+        const token = authorization.replace(/^Bearer\s+/i, "");
+        const [userId, role] = token.split(":");
+
+        return {
+            userId,
+            role: role === "ADMIN" ? "ADMIN" : "CUSTOMER"
+        };
+    })
+}));
+
 const apiRequest = (identityUserId: string) => ({
     get: (url: string) =>
-        request(app).get(url).set("x-user-id", identityUserId),
+        request(app)
+            .get(url)
+            .set("x-user-id", identityUserId)
+            .set("Authorization", `Bearer ${identityUserId}`),
     post: (url: string) =>
-        request(app).post(url).set("x-user-id", identityUserId),
+        request(app)
+            .post(url)
+            .set("x-user-id", identityUserId)
+            .set("Authorization", `Bearer ${identityUserId}`),
     patch: (url: string) =>
-        request(app).patch(url).set("x-user-id", identityUserId),
+        request(app)
+            .patch(url)
+            .set("x-user-id", identityUserId)
+            .set("Authorization", `Bearer ${identityUserId}`),
     delete: (url: string) =>
-        request(app).delete(url).set("x-user-id", identityUserId),
+        request(app)
+            .delete(url)
+            .set("x-user-id", identityUserId)
+            .set("Authorization", `Bearer ${identityUserId}`)
 });
 
 describe("Address API - Integration Tests", () => {
@@ -385,7 +409,7 @@ describe("Address API - Integration Tests", () => {
 
                 expect(response.body.error.message)
                     .toBe(
-                        "Authenticated identity is required"
+                        "Authentication required"
                     );
             }
         );
@@ -434,7 +458,7 @@ describe("Address API - Integration Tests", () => {
 
                 expect(response.body.error.message)
                     .toBe(
-                        "Authenticated identity is required"
+                        "Authentication required"
                     );
             }
         );
@@ -472,7 +496,7 @@ describe("Address API - Integration Tests", () => {
 
                 expect(response.body.error.message)
                     .toBe(
-                        "Authenticated identity is required"
+                        "Authentication required"
                     );
             }
         );
@@ -513,7 +537,7 @@ describe("Address API - Integration Tests", () => {
 
                 expect(response.body.error.message)
                     .toBe(
-                        "Authenticated identity is required"
+                        "Authentication required"
                     );
             }
         );
@@ -554,7 +578,7 @@ describe("Address API - Integration Tests", () => {
 
                 expect(response.body.error.message)
                     .toBe(
-                        "Authenticated identity is required"
+                        "Authentication required"
                     );
             }
         );

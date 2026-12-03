@@ -54,6 +54,8 @@ services:
 
       PORT: 8007
 
+      IDENTITY_SERVICE_URL: http://quantumcart-identity-service:8001
+
       DB_HOST: customer-mysql
       DB_PORT: 3306
 

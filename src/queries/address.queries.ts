@@ -96,3 +96,8 @@ export const clearDefaultAddressQuery = `
     WHERE customer_id = ?
       AND status = 'ACTIVE'
 `;
+
+export const hardDeleteAddressesByCustomerIdQuery = `
+    DELETE FROM addresses
+    WHERE customer_id = ?
+`;

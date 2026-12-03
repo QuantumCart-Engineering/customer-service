@@ -3,14 +3,28 @@ import app from "./app";
 import { env } from "./config/env";
 
 const server =
-    app.listen(
-        env.port,
-        () => {
-            console.log(
-                `Customer Service running on port ${env.port}`
-            );
-        }
-    );
+    app.listen(env.port);
+
+server.on(
+    "listening",
+    () => {
+        console.log(
+            `Customer Service running on port ${env.port}`
+        );
+    }
+);
+
+server.on(
+    "error",
+    (error: NodeJS.ErrnoException) => {
+        console.error(
+            "Customer Service failed to start:",
+            error
+        );
+
+        process.exitCode = 1;
+    }
+);
 
 const shutdown = (
     signal: string

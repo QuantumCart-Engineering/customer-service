@@ -59,3 +59,17 @@ export const deleteCustomerQuery = `
     WHERE id = ?
       AND status != 'DELETED'
 `;
+
+export const updateCustomerAdminProfileQuery = `
+    UPDATE customers
+    SET
+        first_name = ?,
+        last_name = ?,
+        status = ?
+    WHERE id = ?
+`;
+
+export const hardDeleteCustomerByIdQuery = `
+    DELETE FROM customers
+    WHERE id = ?
+`;
