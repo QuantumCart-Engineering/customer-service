@@ -1,8 +1,0 @@
-node_modules
-dist
-coverage
-.env
-.env.test
-.git
-.gitignore
-npm-debug.log
